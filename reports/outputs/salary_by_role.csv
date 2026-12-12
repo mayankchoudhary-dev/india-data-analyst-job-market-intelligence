@@ -1,0 +1,6 @@
+group_type,group_name,stated_salaries,lower_quartile_lpa,median_lpa,upper_quartile_lpa
+role_family,Software Development (backend & full-stack),146,9.0,16.0,28.6
+role_family,"Data Science, ML & AI",88,8.0,18.3,30.1
+role_family,"DevOps, SRE & Cloud",39,8.5,17.5,27.5
+role_family,QA & Test Automation,35,6.5,9.0,12.0
+role_family,Data Engineering & Analytics,32,8.5,16.5,27.4
