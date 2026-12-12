@@ -6,6 +6,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sqlalchemy import create_engine
+from sqlalchemy.engine import URL
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -24,14 +25,93 @@ DB_HOST = os.getenv("DB_HOST")
 DB_PORT = os.getenv("DB_PORT")
 DB_NAME = os.getenv("DB_NAME")
 
-DATABASE_URL = (
-    f"postgresql+psycopg://{DB_USER}:{DB_PASSWORD}"
-    f"@{DB_HOST}:{DB_PORT}/{DB_NAME}"
-)
+def build_database_url():
+    return URL.create(
+        drivername="postgresql+psycopg",
+        username=DB_USER,
+        password=DB_PASSWORD,
+        host=DB_HOST,
+        port=int(DB_PORT),
+        database=DB_NAME,
+    )
 
-engine = create_engine(DATABASE_URL)
+
+engine = create_engine(build_database_url())
 
 sns.set_theme(style="whitegrid")
+
+def validate_data(skills, salaries):
+    required_skill_columns = {
+        "skill", "active_jobs", "share_of_tech_jobs_pct"
+    }
+    required_salary_columns = {
+        "group_type", "group_name", "stated_salaries",
+        "lower_quartile_lpa", "median_lpa", "upper_quartile_lpa"
+    }
+
+    if not required_skill_columns.issubset(skills.columns):
+        raise ValueError("Missing required skill columns")
+
+    if not required_salary_columns.issubset(salaries.columns):
+        raise ValueError("Missing required salary columns")
+
+    if skills[list(required_skill_columns)].isnull().any().any():
+        raise ValueError("Missing values in skill data")
+
+    if salaries[list(required_salary_columns)].isnull().any().any():
+        raise ValueError("Missing values in salary data")
+
+    if skills["skill"].duplicated().any():
+        raise ValueError("Duplicate skill records")
+
+    if salaries.duplicated(
+        subset=["group_type", "group_name"]
+    ).any():
+        raise ValueError("Duplicate salary benchmark records")
+
+    if (skills["active_jobs"] < 0).any():
+        raise ValueError("Negative active job count")
+
+    if not skills["share_of_tech_jobs_pct"].between(0, 100).all():
+        raise ValueError("Invalid skill demand percentage")
+
+    if (salaries["stated_salaries"] < 0).any():
+        raise ValueError("Negative salary sample count")
+
+    if (salaries["lower_quartile_lpa"] > salaries["median_lpa"]).any():
+        raise ValueError("Lower quartile exceeds median")
+
+    if (salaries["median_lpa"] > salaries["upper_quartile_lpa"]).any():
+        raise ValueError("Median exceeds upper quartile")
+
+    return True
+
+
+def calculate_salary_spread(lower, upper):
+    return round(upper - lower, 2)
+
+
+def calculate_salary_change(current, previous):
+    if previous == 0:
+        raise ValueError("Previous salary cannot be zero")
+
+    difference = current - previous
+    percentage = (difference / previous) * 100
+
+    return round(difference, 2), round(percentage, 2)
+
+
+def rank_skills(skills):
+    result = skills.copy()
+
+    result["demand_rank"] = (
+        result["active_jobs"]
+        .rank(method="dense", ascending=False)
+        .astype(int)
+    )
+
+    return result.sort_values("demand_rank")
+
 
 
 def load_data():
@@ -269,6 +349,9 @@ def print_business_metrics(skills, salaries):
 
 def main():
     skills, salaries = load_data()
+    
+    validate_data(skills, salaries)
+    print("Data quality validation passed.")
 
     print("Skills records:", len(skills))
     print("Salary records:", len(salaries))
