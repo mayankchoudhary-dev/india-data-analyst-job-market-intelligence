@@ -1,0 +1,28 @@
+# Secrets
+.env
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data: retain only explicitly approved small samples
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+data/sample/*.csv
+
+# Power BI temporary/backup files
+*.bak
+~$*.pbix
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,1 @@
+Add a source-specific collector only after confirming the provider's API documentation, India coverage, authentication, rate limits, terms of use, and redistribution rights. Map its response to the canonical input schema in the root README.

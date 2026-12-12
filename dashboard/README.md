@@ -1,0 +1,1 @@
+Create the Power BI report after validated data is available. Suggested pages: Market Overview, Salary Intelligence, Skills Demand, Experience & Location. Add screenshots only after using real validated data.
