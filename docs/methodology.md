@@ -1,19 +1,94 @@
-# Methodology
+# Project Methodology
 
-1. Collect records only from sources whose terms permit the intended API use, analysis, and redistribution.
-2. Preserve original exports in a secure local raw-data directory.
-3. Map provider-specific fields to the canonical input schema documented in the README.
-4. Normalize text, dates, numeric fields, salary periods, work modes, and skills.
-5. Reject records without a job title or with invalid negative/reversed salary bounds; review the rejection file.
-6. Deduplicate by source plus source job ID where available. Otherwise use a conservative title/company/location/date composite key.
-7. Load normalized records into PostgreSQL dimensions and fact/bridge tables.
-8. Run quality checks before analysis.
-9. Publish findings with collection window, source coverage, sample size, missingness, and limitations.
-10. Refresh data only according to provider terms and record the collection timestamp.
+## 1. Objective
 
-## Known limitations
-- Job board postings are not a census of all Indian vacancies.
-- Skills extraction based on text matching can miss synonyms and context.
-- Salary disclosure is incomplete and may not represent actual compensation.
-- Deduplication can miss reposts or accidentally merge similar postings.
-- Experience and work mode can be ambiguous in source descriptions.
+Analyze technology skill demand and employer-stated salary benchmarks in India using public aggregate datasets.
+
+## 2. Data Sources
+
+Source repository:
+https://github.com/jobspiq/jobspiq-public
+
+Files:
+- skills-demand-india.csv
+- tech-salaries-stated-india.csv
+
+Snapshot date: 18 October 2026.
+
+Observation windows:
+- Skills demand: 30 days
+- Salary benchmarks: 90 days
+
+## 3. Data Scope
+
+The skills dataset measures active technology job postings mentioning particular skills.
+
+The salary dataset contains employer-stated salary benchmarks grouped by:
+- Overall market
+- Experience
+- Role family
+- Skill
+
+These datasets are aggregate datasets. They do not provide individual job records, company names, or city-level posting information.
+
+## 4. Data Processing
+
+The workflow includes:
+1. Downloading and storing the source CSV files.
+2. Inspecting source columns and data types.
+3. Validating required fields and missing values.
+4. Checking duplicate records.
+5. Validating numeric values and salary quartile ordering.
+6. Loading cleaned aggregate data into PostgreSQL.
+7. Executing SQL analysis queries.
+8. Performing Python-based analysis and visualization.
+9. Exporting analytical results to CSV.
+10. Generating an executive insights report.
+
+## 5. Analytical Methods
+
+### Skills Demand
+- Sort skills by active job count.
+- Compare percentage share of technology job postings.
+- Identify the most frequently demanded skills.
+
+### Salary by Experience
+- Compare lower quartile, median, and upper quartile salary.
+- Calculate salary differences between experience groups.
+- Consider sample sizes when interpreting comparisons.
+
+### Salary by Role Family
+- Compare median salary across role families.
+- Identify higher and lower salary benchmarks.
+
+### Salary by Skill
+- Compare employer-stated salary benchmarks across skills.
+- Evaluate sample counts before drawing conclusions.
+
+## 6. Data Quality
+
+Validation includes:
+- Required-column checks.
+- Missing-value checks.
+- Duplicate checks.
+- Non-negative count checks.
+- Percentage range checks.
+- Salary quartile ordering checks.
+
+Automated tests are maintained using Pytest.
+
+## 7. Limitations
+
+- Active job postings are not equivalent to hires.
+- Aggregate datasets cannot support individual job-level analysis.
+- Employer-stated salary figures may differ from actual compensation.
+- Small sample groups may produce less stable benchmarks.
+- The dataset is a historical snapshot and does not represent live market conditions.
+- Skill demand and salary observation windows are different.
+
+## 8. Attribution
+
+Source: Jobspiq Public Dataset  
+https://github.com/jobspiq/jobspiq-public
+
+License: Creative Commons Attribution 4.0 International (CC BY 4.0).

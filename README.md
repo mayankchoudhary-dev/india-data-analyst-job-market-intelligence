@@ -1,108 +1,186 @@
-# India Data Analyst Job Market Intelligence
+# India Technology Job Market Intelligence
+### Skills Demand & Salary Analysis
 
-An end-to-end analytics project to study Data Analyst job postings in India: hiring locations, advertised salaries, required skills, experience, employment types, and work modes.
+A data analytics project exploring technology skill demand and employer-stated salary benchmarks in India using publicly available aggregate datasets.
 
-> **Data integrity:** This repository contains code and templates. Do not describe sample/test data as real market data. Findings should only be published after collecting and validating real job postings from permitted sources.
+## Project Overview
 
-## Project status
-- [ ] Configure a permitted job-data source
-- [ ] Collect raw job postings
-- [ ] Clean and standardize records
-- [ ] Load PostgreSQL tables
-- [ ] Run SQL analysis
-- [ ] Complete exploratory analysis
-- [ ] Build Power BI report
-- [ ] Publish verified findings
+The objective of this project is to analyze the Indian technology job market, identify in-demand technical skills, compare salary benchmarks across experience levels and role families, and extract actionable insights.
 
-## Architecture
-`Public/authorized job source → Python collection → raw CSV → cleaning → processed CSV → PostgreSQL → SQL analysis → Power BI → report`
+The project uses Python, Pandas, SQL, PostgreSQL, Matplotlib and Seaborn to build a reproducible analytics workflow.
 
-## Repository structure
+**Dataset snapshot:** 18 October 2026
+
+## Business Questions
+
+1. Which technical skills have the highest demand in India's technology job market?
+2. What percentage of technology job postings mention each skill?
+3. How do salary benchmarks vary across experience levels?
+4. Which technology role families have higher median salary benchmarks?
+5. How do salary benchmarks differ across technical skills?
+6. How reliable are the comparisons when sample sizes differ?
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Data processing and analysis |
+| Pandas | Data manipulation |
+| PostgreSQL | Relational data storage |
+| SQL | Business analysis and querying |
+| Matplotlib | Data visualization |
+| Seaborn | Statistical visualization |
+| Pytest | Automated testing |
+| Git & GitHub | Version control |
+
+## Data Source
+
+Jobspiq Public Dataset:
+
+https://github.com/jobspiq/jobspiq-public
+
+The project uses:
+- `skills-demand-india.csv`
+- `tech-salaries-stated-india.csv`
+
+The dataset is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0). Attribution is provided to Jobspiq.
+
+## Project Structure
+
 ```text
-data/
-  raw/                 # Original source exports; generally gitignored
-  processed/           # Cleaned exports; generally gitignored
-  sample/              # Small, clearly-labelled test data only
-src/
-  collection/          # Source-specific collectors
-  cleaning/            # Cleaning and normalization
-  database/            # PostgreSQL loading
-sql/                   # Schema, checks and analysis
-notebooks/             # EDA notebooks
-dashboard/             # Power BI file and screenshots
-reports/               # Verified findings and data quality report
-tests/                 # Automated tests
-docs/                  # Data dictionary and methodology
+india-data-analyst-job-market-intelligence/
+│
+├── data/
+│   └── raw/
+│       └── jobspiq/
+│
+├── docs/
+│   └── methodology.md
+│
+├── reports/
+│   ├── figures/
+│   ├── outputs/
+│   └── business_insights_report.md
+│
+├── sql/
+│   ├── 01_schema.sql
+│   ├── 04_jobspiq_business_analysis.sql
+│   └── 05_advanced_analysis.sql
+│
+├── src/
+│   ├── analyze_job_market.py
+│   ├── generate_insights_report.py
+│   └── ...
+│
+├── tests/
+│
+├── .env.example
+├── requirements.txt
+└── README.md
 ```
 
-## Quick start
+## Key Findings
 
-### 1. Create environment
+### Skills Demand
+
+The leading skills in the observed dataset include:
+
+| Skill | Active Jobs | Share |
+|---|---:|---:|
+| Python | 20,331 | 29.4% |
+| SQL | 14,615 | 21.2% |
+| CI/CD | 13,985 | 20.3% |
+| AWS | 12,923 | 18.7% |
+| Microsoft Azure | 11,930 | 17.3% |
+
+### Salary by Experience
+
+| Experience | Sample Count | Median Salary |
+|---|---:|---:|
+| 0–1 years | 47 | ₹5.5 LPA |
+| 2–4 years | 180 | ₹13 LPA |
+| 5–8 years | 151 | ₹21.5 LPA |
+| 9+ years | 34 | ₹29.8 LPA |
+
+### Salary by Role Family
+
+| Role Family | Sample Count | Median Salary |
+|---|---:|---:|
+| Software Development | 146 | ₹16 LPA |
+| Data Science, ML & AI | 88 | ₹18.3 LPA |
+| DevOps, SRE & Cloud | 39 | ₹17.5 LPA |
+| QA & Test Automation | 35 | ₹9 LPA |
+| Data Engineering & Analytics | 32 | ₹16.5 LPA |
+
+These are employer-stated salary benchmarks from the source dataset, not guaranteed salaries.
+
+## Analysis Outputs
+
+The project generates:
+
+- Top 10 demanded skills
+- Salary comparison by experience
+- Salary comparison by role family
+- Salary benchmarks by skill
+- Salary quartile comparison visualizations
+- CSV exports for further analysis
+- Executive business insights report
+
+## Data Quality and Testing
+
+The project includes:
+- Required-column validation
+- Missing-value checks
+- Duplicate-record checks
+- Numeric range validation
+- Salary quartile consistency checks
+- Automated tests using Pytest
+
+Run tests:
+
 ```bash
-python -m venv .venv
-source .venv/bin/activate       # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pytest -v
 ```
 
-### 2. Configure environment
+## Run the Analysis
+
+Activate the virtual environment:
+
 ```bash
-cp .env.example .env
+source .venv/bin/activate
 ```
-Fill in PostgreSQL settings and credentials for the job-data provider you are authorized to use. Never commit `.env` or API keys.
 
-### 3. Add source data
-Export job postings from a permitted API or dataset to:
-`data/raw/job_postings.csv`
+Run the analysis:
 
-The collector is intentionally source-specific: implement only an API/feed whose terms permit your intended use. Do not scrape sites in violation of their terms or access controls.
-
-### 4. Clean data
 ```bash
-python -m src.cleaning.clean_data \
-  --input data/raw/job_postings.csv \
-  --output data/processed/cleaned_jobs.csv \
-  --skills-output data/processed/job_skills.csv \
-  --rejected-output data/processed/rejected_jobs.csv
+python src/analyze_job_market.py
 ```
 
-### 5. Create PostgreSQL schema and load
-Create the database `india_job_market`, then run:
+Generate the executive report:
+
 ```bash
-psql -d india_job_market -f sql/01_schema.sql
-python -m src.database.load_postgres
+python src/generate_insights_report.py
 ```
 
-### 6. Run SQL analysis
-```bash
-psql -d india_job_market -f sql/02_data_quality_checks.sql
-psql -d india_job_market -f sql/03_business_analysis.sql
-```
+## Important Limitations
 
-## Canonical input columns
-The cleaner accepts these columns (optional columns may be blank):
-`source_job_id, job_title, company_name, location, city, state, country, salary_min, salary_max, salary_currency, salary_period, experience_min, experience_max, employment_type, work_mode, required_skills, education, job_description, posting_date, application_url, source, collected_at`
+- The datasets contain aggregate statistics rather than individual job postings.
+- The project does not support company-level or city-level job comparisons.
+- Active postings do not represent completed hires.
+- Salary values are employer-stated benchmarks.
+- Sample sizes differ across salary categories.
+- The analysis represents a historical snapshot dated 18 October 2026, not a live job-market feed.
+- The skills dataset uses a 30-day observation window; the salary dataset uses a 90-day observation window.
 
-`required_skills` may be a comma- or semicolon-separated string. Preserve source exports separately before transformation.
+## Author
 
-## Salary methodology
-- Store salary amounts as numeric values with an explicit currency and period.
-- Convert monthly INR to annual INR only when the period is explicitly known.
-- Do not infer salary from job title or market averages.
-- Keep records with undisclosed salary; represent unknown values as NULL, not zero.
-- Compare salaries only after currency and pay-period normalization.
-- Treat salary midpoint as an estimate, not an observed salary.
+Data Analytics Portfolio Project
 
-## Data limitations
-Job-board data is not a census of all vacancies in India. Platform coverage, duplicate listings, stale posts, salary disclosure, and inconsistent job-title/skill wording can bias results. Report source coverage, collection dates, missingness, and deduplication rules alongside findings.
+## License and Attribution
 
-## Power BI
-Connect Power BI to the PostgreSQL database or exported processed tables. Suggested pages:
-1. Market Overview
-2. Salary Intelligence
-3. Skills Demand
-4. Experience & Location
+Dataset source: Jobspiq Public Dataset  
+https://github.com/jobspiq/jobspiq-public
 
-Do not publish dashboard screenshots until they show actual validated data.
+Dataset license: CC BY 4.0
 
-## License and source compliance
-Check each data provider's API terms, dataset license, attribution requirements, and redistribution restrictions before collecting or publishing records. Do not commit personal data, credentials, or restricted raw exports.
+The analysis code and project documentation are separate from the original dataset and should not be interpreted as official Jobspiq findings.
