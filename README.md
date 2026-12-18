@@ -268,3 +268,17 @@ https://github.com/jobspiq/jobspiq-public
 Dataset license: Creative Commons Attribution 4.0 International (CC BY 4.0).
 
 This project is an independent analysis and is not an official Jobspiq report.
+
+## Dashboard Preview
+
+### Market Overview
+![Market Overview](assets/screenshots/market-overview.png)
+
+### Skills Demand
+![Skills Demand](assets/screenshots/skills-demand.png)
+
+### Salary Analysis
+![Salary Analysis](assets/screenshots/salary-analysis.png)
+
+### Career Intelligence
+![Career Intelligence](assets/screenshots/career-intelligence.png)
