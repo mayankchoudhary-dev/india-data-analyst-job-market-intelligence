@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUTS = ROOT / "reports" / "outputs"
 
 FILES = {
-    "skills": OUTPUTS / "top_skills.csv",
+    "skills": OUTPUTS / "skill_demand.csv",
     "experience": OUTPUTS / "salary_by_experience.csv",
     "roles": OUTPUTS / "salary_by_role.csv",
     "salary_skills": OUTPUTS / "salary_by_skill.csv",
@@ -57,7 +57,7 @@ st.markdown("""
 # --------------------------------------------------
 
 @st.cache_data
-def load_data():
+def load_data(file_signature):
     data = {}
 
     for key, path in FILES.items():
@@ -68,8 +68,14 @@ def load_data():
     return data
 
 
+file_signature = tuple(
+    (key, path.stat().st_mtime_ns, path.stat().st_size)
+    for key, path in FILES.items()
+    if path.exists()
+)
+
 try:
-    data = load_data()
+    data = load_data(file_signature)
 except Exception as exc:
     st.error(f"Unable to load project datasets: {exc}")
     st.stop()
@@ -101,7 +107,11 @@ page = st.sidebar.radio(
 st.sidebar.divider()
 st.sidebar.caption("Data source: Jobspiq aggregate datasets")
 st.sidebar.caption("Salary unit: INR LPA")
+st.sidebar.caption("Historical snapshot — not live data")
 st.sidebar.caption("Analysis uses the project's prepared CSV outputs.")
+st.sidebar.caption(f"Snapshot: {skills['as_of'].iloc[0]}")
+st.sidebar.caption(f"Skills window: {int(skills['window_days'].iloc[0])} days")
+st.sidebar.caption(f"Salary window: {int(experience['window_days'].iloc[0])} days")
 
 
 # --------------------------------------------------
@@ -234,7 +244,7 @@ if page == "Market Overview":
             text="active_jobs",
             title="Top 10 skills by active job mentions",
         )
-        st.plotly_chart(chart_layout(fig), use_container_width=True)
+        st.plotly_chart(chart_layout(fig), width='stretch')
 
     with right:
         st.subheader("Salary benchmark overview")
@@ -252,7 +262,7 @@ if page == "Market Overview":
             title="Median salary by experience and role",
         )
         fig.update_layout(xaxis_tickangle=-35, yaxis_title="INR LPA")
-        st.plotly_chart(chart_layout(fig), use_container_width=True)
+        st.plotly_chart(chart_layout(fig), width='stretch')
 
     st.subheader("Available salary benchmark groups")
     st.dataframe(
@@ -260,7 +270,7 @@ if page == "Market Overview":
             ["category", "group_name", "stated_salaries",
              "lower_quartile_lpa", "median_lpa", "upper_quartile_lpa"]
         ],
-        use_container_width=True,
+        width='stretch',
         hide_index=True,
     )
 
@@ -317,11 +327,11 @@ elif page == "Skills Demand":
     )
     st.plotly_chart(
         chart_layout(fig, max(420, len(filtered) * 42)),
-        use_container_width=True,
+        width='stretch',
     )
 
     st.subheader("Skills dataset")
-    st.dataframe(filtered, use_container_width=True, hide_index=True)
+    st.dataframe(filtered, width='stretch', hide_index=True)
     download_csv(filtered, "filtered_skills_demand.csv")
 
 
@@ -397,7 +407,7 @@ elif page == "Salary Analysis":
         salary_df,
         "Salary quartile comparison",
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width='stretch')
 
     st.subheader("Salary benchmark details")
 
@@ -409,7 +419,7 @@ elif page == "Salary Analysis":
         False: "Sample >=50",
     })
 
-    st.dataframe(display_df, use_container_width=True, hide_index=True)
+    st.dataframe(display_df, width='stretch', hide_index=True)
 
     download_csv(display_df, "salary_analysis.csv")
 
@@ -429,13 +439,13 @@ elif page == "Career Intelligence":
 
     section = st.radio(
         "Explore",
-        ["Experience progression", "Role comparison"],
+        ["Experience comparison", "Role comparison"],
         horizontal=True,
     )
 
-    if section == "Experience progression":
+    if section == "Experience comparison":
         career_df = experience.copy()
-        title = "Salary benchmark by experience"
+        title = "Salary benchmark comparison by experience group"
     else:
         career_df = roles.copy()
         title = "Salary benchmark by role"
@@ -462,7 +472,7 @@ elif page == "Career Intelligence":
         yaxis_title="Median salary (INR LPA)",
     )
 
-    st.plotly_chart(chart_layout(fig), use_container_width=True)
+    st.plotly_chart(chart_layout(fig), width='stretch')
 
     st.subheader("Compare salary ranges")
 
@@ -479,7 +489,7 @@ elif page == "Career Intelligence":
     if not comparison.empty:
         st.dataframe(
             comparison,
-            use_container_width=True,
+            width='stretch',
             hide_index=True,
         )
         download_csv(comparison, "career_intelligence.csv")

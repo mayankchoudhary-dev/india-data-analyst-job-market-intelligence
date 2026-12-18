@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL
 from dotenv import load_dotenv
 
@@ -51,38 +51,63 @@ def validate_data(skills, salaries):
 
     if not required_skill_columns.issubset(skills.columns):
         raise ValueError("Missing required skill columns")
-
     if not required_salary_columns.issubset(salaries.columns):
         raise ValueError("Missing required salary columns")
 
     if skills[list(required_skill_columns)].isnull().any().any():
         raise ValueError("Missing values in skill data")
-
     if salaries[list(required_salary_columns)].isnull().any().any():
         raise ValueError("Missing values in salary data")
 
-    if skills["skill"].duplicated().any():
-        raise ValueError("Duplicate skill records")
+    skill_key = ["skill", "as_of"] if "as_of" in skills.columns else ["skill"]
+    salary_key = (
+        ["group_type", "group_name", "as_of"]
+        if "as_of" in salaries.columns
+        else ["group_type", "group_name"]
+    )
 
-    if salaries.duplicated(
-        subset=["group_type", "group_name"]
-    ).any():
+    if skills.duplicated(subset=skill_key).any():
+        raise ValueError("Duplicate skill records")
+    if salaries.duplicated(subset=salary_key).any():
         raise ValueError("Duplicate salary benchmark records")
+
+    skill_numeric = ["active_jobs", "share_of_tech_jobs_pct"]
+    salary_numeric = [
+        "stated_salaries", "lower_quartile_lpa",
+        "median_lpa", "upper_quartile_lpa"
+    ]
+
+    for column in skill_numeric:
+        values = pd.to_numeric(skills[column], errors="raise")
+        if not values.map(lambda x: pd.notna(x) and float("-inf") < float(x) < float("inf")).all():
+            raise ValueError(f"Invalid numeric values in skill column: {column}")
+
+    for column in salary_numeric:
+        values = pd.to_numeric(salaries[column], errors="raise")
+        if not values.map(lambda x: pd.notna(x) and float("-inf") < float(x) < float("inf")).all():
+            raise ValueError(f"Invalid numeric values in salary column: {column}")
 
     if (skills["active_jobs"] < 0).any():
         raise ValueError("Negative active job count")
-
     if not skills["share_of_tech_jobs_pct"].between(0, 100).all():
         raise ValueError("Invalid skill demand percentage")
+    if (salaries["stated_salaries"] <= 0).any():
+        raise ValueError("Salary sample counts must be greater than zero")
 
-    if (salaries["stated_salaries"] < 0).any():
-        raise ValueError("Negative salary sample count")
-
+    quartile_columns = [
+        "lower_quartile_lpa", "median_lpa", "upper_quartile_lpa"
+    ]
+    if (salaries[quartile_columns] < 0).any().any():
+        raise ValueError("Salary quartiles cannot be negative")
     if (salaries["lower_quartile_lpa"] > salaries["median_lpa"]).any():
         raise ValueError("Lower quartile exceeds median")
-
     if (salaries["median_lpa"] > salaries["upper_quartile_lpa"]).any():
         raise ValueError("Median exceeds upper quartile")
+
+    for frame, label in ((skills, "skill"), (salaries, "salary")):
+        if "window_days" in frame.columns:
+            if frame["window_days"].isnull().any() or (frame["window_days"] <= 0).any():
+                raise ValueError(f"Invalid {label} window_days")
 
     return True
 
@@ -115,12 +140,23 @@ def rank_skills(skills):
 
 
 def load_data():
+    # Use the newest date present in BOTH tables. This prevents mixing snapshots.
+    snapshot_query = """
+        SELECT MAX(s.as_of) AS snapshot_date
+        FROM skill_demand AS s
+        INNER JOIN salary_benchmarks AS b
+            ON b.as_of = s.as_of
+    """
+
     skills_query = """
         SELECT
             skill,
             active_jobs,
-            share_of_tech_jobs_pct
+            share_of_tech_jobs_pct,
+            as_of,
+            window_days
         FROM skill_demand
+        WHERE as_of = :snapshot_date
         ORDER BY active_jobs DESC
     """
 
@@ -131,13 +167,31 @@ def load_data():
             stated_salaries,
             lower_quartile_lpa,
             median_lpa,
-            upper_quartile_lpa
+            upper_quartile_lpa,
+            as_of,
+            window_days
         FROM salary_benchmarks
+        WHERE as_of = :snapshot_date
+        ORDER BY group_type, group_name
     """
 
     with engine.connect() as connection:
-        skills = pd.read_sql_query(skills_query, connection)
-        salaries = pd.read_sql_query(salaries_query, connection)
+        snapshot_date = pd.read_sql_query(
+            snapshot_query, connection
+        ).iloc[0]["snapshot_date"]
+
+        if pd.isna(snapshot_date):
+            raise ValueError(
+                "No common snapshot date exists in skill_demand and salary_benchmarks."
+            )
+
+        params = {"snapshot_date": snapshot_date}
+        skills = pd.read_sql_query(
+            text(skills_query), connection, params=params
+        )
+        salaries = pd.read_sql_query(
+            text(salaries_query), connection, params=params
+        )
 
     return skills, salaries
 
@@ -156,6 +210,11 @@ def export_analysis(skills, salaries):
     skill_salary = salaries[
         salaries["group_type"] == "skill"
     ].copy()
+
+    skills.to_csv(
+        OUTPUT_DIR / "skill_demand.csv",
+        index=False,
+    )
 
     top_skills.to_csv(
         OUTPUT_DIR / "top_skills.csv",
@@ -349,7 +408,7 @@ def print_business_metrics(skills, salaries):
 
 def main():
     skills, salaries = load_data()
-    
+
     validate_data(skills, salaries)
     print("Data quality validation passed.")
 

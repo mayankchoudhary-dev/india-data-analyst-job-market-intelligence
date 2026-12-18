@@ -4,17 +4,20 @@
 
 This report analyzes technology skill demand and employer-stated salary benchmarks in India using Jobspiq public aggregate datasets.
 
-**Data snapshot:** 18 October 2026
+**Dataset snapshot:** 2026-10-18
+**Skills observation window:** 30 days
+**Salary observation window:** 90 days
+**Salary unit:** INR LPA
 
 ## 1. Skills Demand
 
 - Most demanded skill: **Python**.
-- Active job count for this skill: **20,331**.
+- Active job mentions: **20,331**.
 - Share of technology job postings: **29.4%**.
 
 ### Top 5 Skills
 
-| Skill | Active jobs | Share (%) |
+| Skill | Active job mentions | Share (%) |
 |---|---:|---:|
 | Python | 20,331 | 29.4 |
 | SQL | 14,615 | 21.2 |
@@ -31,9 +34,6 @@ This report analyzes technology skill demand and employer-stated salary benchmar
 | 5–8 years | 151 | 15.0 | 21.5 | 31.5 |
 | 9+ years | 34 | 21.0 | 29.8 | 47.5 |
 
-- Lowest median: **0–1 years**, 5.5 LPA.
-- Highest median: **9+ years**, 29.8 LPA.
-
 ## 3. Salary by Role Family
 
 | Role family | Samples | Median salary (LPA) |
@@ -45,7 +45,7 @@ This report analyzes technology skill demand and employer-stated salary benchmar
 | QA & Test Automation | 35 | 9.0 |
 
 - Highest median role family: **Data Science, ML & AI**.
-- Median salary: **18.3 LPA**.
+- Median benchmark: **18.3 LPA**.
 
 ## 4. Salary by Skill
 
@@ -53,40 +53,42 @@ This report analyzes technology skill demand and employer-stated salary benchmar
 |---|---:|---:|
 | LLMs (Large Language Models) | 72 | 21.8 |
 | Google Cloud (GCP) | 77 | 21.5 |
-| AWS | 152 | 19.0 |
 | CI/CD | 152 | 19.0 |
-| PostgreSQL | 76 | 19.0 |
 | Microsoft Azure | 114 | 19.0 |
+| PostgreSQL | 76 | 19.0 |
+| AWS | 152 | 19.0 |
 | Docker | 107 | 17.5 |
-| Java | 77 | 17.0 |
 | DevOps | 79 | 17.0 |
-| Python | 214 | 16.8 |
+| Java | 77 | 17.0 |
 | React | 88 | 16.8 |
+| Python | 214 | 16.8 |
 | TypeScript | 78 | 16.5 |
 | SQL | 142 | 16.3 |
-| REST APIs | 113 | 15.0 |
 | JavaScript | 82 | 15.0 |
+| REST APIs | 113 | 15.0 |
 
 - Highest median skill benchmark: **LLMs (Large Language Models)**.
-- Median salary: **21.8 LPA**.
+- Median benchmark: **21.8 LPA**.
 
-## 5. Business Interpretation
+## 5. Interpretation
 
-- Python and SQL are prominent skills in the observed technology market.
-- Salary benchmarks generally increase across experience categories.
-- Salary differences across role families indicate that role specialization is relevant when evaluating compensation.
-- Skill-level salary comparisons should be interpreted with their sample counts.
+- Python and SQL have high observed skill-demand counts.
+- Median salary benchmarks differ across experience groups and role families.
+- Sample counts should be considered when comparing salary groups.
+- These descriptive comparisons do not establish causation or individual career outcomes.
 
-## 6. Data Limitations
+## 6. Limitations
 
-- These are aggregate datasets, not individual job postings.
-- The analysis does not provide company-level or city-level comparisons.
-- Active postings do not represent completed hires.
-- Salaries are employer-stated benchmarks, not guaranteed compensation.
-- Small sample sizes can make salary benchmarks less reliable.
-- The dataset is a historical snapshot, not a live market feed.
+- The datasets contain aggregate statistics, not individual job postings.
+- Company-level and city-level analysis is unavailable.
+- Skill counts may overlap across postings.
+- Active job counts do not represent completed hires.
+- Salary values are employer-stated benchmarks, not guaranteed compensation.
+- Salary sample sizes vary between groups.
+- Skills and salary datasets use different observation windows.
+- This is a historical snapshot, not a live market feed.
 
-## 7. Data Source and Attribution
+## 7. Source and Attribution
 
 Source: Jobspiq Public Dataset
 
@@ -94,4 +96,4 @@ https://github.com/jobspiq/jobspiq-public
 
 License: Creative Commons Attribution 4.0 International (CC BY 4.0).
 
-Dataset snapshot: 18 October 2026.
+Dataset snapshot: 2026-10-18.

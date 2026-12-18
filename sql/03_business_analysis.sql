@@ -1,138 +1,306 @@
+-- =====================================================
+-- INDIA TECHNOLOGY JOB MARKET INTELLIGENCE
+-- BUSINESS ANALYSIS USING POSTGRESQL
+-- Source: Jobspiq aggregate datasets
+-- Salary unit: INR LPA
+-- =====================================================
+
+
 -- 1. Market overview
-SELECT COUNT(*) AS total_postings,
-       COUNT(DISTINCT company_id) AS unique_companies,
-       COUNT(DISTINCT location_id) AS locations_covered,
-       COUNT(*) FILTER (WHERE salary_min IS NOT NULL OR salary_max IS NOT NULL) AS salary_disclosed
-FROM jobs;
+SELECT
+    (SELECT COUNT(*) FROM skill_demand WHERE as_of = (
+    SELECT MAX(s.as_of)
+    FROM skill_demand s
+    WHERE EXISTS (
+        SELECT 1 FROM salary_benchmarks b
+        WHERE b.as_of = s.as_of
+    )
+))
+        AS skill_records,
+    (SELECT COUNT(*) FROM salary_benchmarks WHERE as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
+))
+        AS salary_records,
+    (
+    SELECT MAX(s.as_of)
+    FROM skill_demand s
+    WHERE EXISTS (
+        SELECT 1 FROM salary_benchmarks b
+        WHERE b.as_of = s.as_of
+    )
+) AS common_snapshot,
+    (SELECT COUNT(DISTINCT as_of) FROM skill_demand)
+        AS skill_snapshot_dates,
+    (SELECT COUNT(DISTINCT as_of) FROM salary_benchmarks)
+        AS salary_snapshot_dates;
 
--- 2. Job postings by city
-SELECT l.city, l.state, COUNT(*) AS job_postings
-FROM jobs j JOIN locations l USING (location_id)
-GROUP BY l.city, l.state
-ORDER BY job_postings DESC;
 
--- 3. Most active hiring companies
-SELECT c.company_name, COUNT(*) AS job_postings
-FROM jobs j JOIN companies c USING (company_id)
-GROUP BY c.company_name
-ORDER BY job_postings DESC
-LIMIT 20;
-
--- 4. Work mode distribution
-SELECT COALESCE(work_mode, 'Unknown') AS work_mode, COUNT(*) AS postings
-FROM jobs
-GROUP BY 1 ORDER BY postings DESC;
-
--- 5. Employment type distribution
-SELECT COALESCE(employment_type, 'Unknown') AS employment_type, COUNT(*) AS postings
-FROM jobs GROUP BY 1 ORDER BY postings DESC;
-
--- 6. Salary summary: only compare matching currency and pay period
-SELECT salary_currency, salary_period,
-       COUNT(*) AS records,
-       ROUND(AVG(salary_min), 2) AS avg_min_salary,
-       ROUND(AVG(salary_max), 2) AS avg_max_salary,
-       ROUND(
-           AVG((salary_min + salary_max) / 2.0)
-               FILTER (WHERE salary_min IS NOT NULL AND salary_max IS NOT NULL),
-           2
-       ) AS avg_range_midpoint
-FROM jobs
-WHERE salary_min IS NOT NULL OR salary_max IS NOT NULL
-GROUP BY salary_currency, salary_period
-ORDER BY records DESC;
-
--- 7. Top demanded skills
-SELECT s.skill_name, COUNT(DISTINCT js.job_id) AS jobs_requiring_skill
-FROM job_skills js JOIN skills s USING (skill_id)
-GROUP BY s.skill_name
-ORDER BY jobs_requiring_skill DESC
-LIMIT 25;
-
--- 8. Jobs requiring both SQL and Python (adjust labels to the normalized dictionary)
-SELECT COUNT(DISTINCT j.job_id) AS jobs_requiring_both
-FROM jobs j
-WHERE EXISTS (
-    SELECT 1 FROM job_skills js JOIN skills s USING (skill_id)
-    WHERE js.job_id = j.job_id AND s.skill_name = 'sql'
+-- 2. Top 10 most demanded skills
+SELECT
+    rank,
+    skill,
+    active_jobs,
+    share_of_tech_jobs_pct
+FROM skill_demand
+WHERE as_of = (
+    SELECT MAX(s.as_of)
+    FROM skill_demand s
+    WHERE EXISTS (
+        SELECT 1 FROM salary_benchmarks b
+        WHERE b.as_of = s.as_of
+    )
 )
-AND EXISTS (
-    SELECT 1 FROM job_skills js JOIN skills s USING (skill_id)
-    WHERE js.job_id = j.job_id AND s.skill_name = 'python'
+ORDER BY active_jobs DESC
+LIMIT 10;
+
+
+-- 3. Skills with demand share above 10%
+SELECT
+    skill,
+    active_jobs,
+    share_of_tech_jobs_pct
+FROM skill_demand
+WHERE as_of = (
+    SELECT MAX(s.as_of)
+    FROM skill_demand s
+    WHERE EXISTS (
+        SELECT 1 FROM salary_benchmarks b
+        WHERE b.as_of = s.as_of
+    )
+)
+  AND share_of_tech_jobs_pct > 10
+ORDER BY share_of_tech_jobs_pct DESC;
+
+
+-- 4. Salary distribution by experience
+SELECT
+    group_name AS experience_level,
+    stated_salaries,
+    lower_quartile_lpa,
+    median_lpa,
+    upper_quartile_lpa
+FROM salary_benchmarks
+WHERE group_type = 'experience'
+  AND as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
+)
+ORDER BY
+    CASE group_name
+        WHEN '0–1 years' THEN 1
+        WHEN '2–4 years' THEN 2
+        WHEN '5–8 years' THEN 3
+        WHEN '9+ years' THEN 4
+        ELSE 5
+    END;
+
+
+-- 5. Role families ranked by median salary
+SELECT
+    group_name AS role_family,
+    stated_salaries,
+    lower_quartile_lpa,
+    median_lpa,
+    upper_quartile_lpa
+FROM salary_benchmarks
+WHERE group_type = 'role_family'
+  AND as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
+)
+ORDER BY median_lpa DESC;
+
+
+-- 6. Salary benchmarks by skill
+SELECT
+    group_name AS skill,
+    stated_salaries,
+    lower_quartile_lpa,
+    median_lpa,
+    upper_quartile_lpa
+FROM salary_benchmarks
+WHERE group_type = 'skill'
+  AND as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
+)
+ORDER BY median_lpa DESC;
+
+
+-- 7. Overall technology salary benchmark
+SELECT
+    group_name,
+    stated_salaries,
+    lower_quartile_lpa,
+    median_lpa,
+    upper_quartile_lpa
+FROM salary_benchmarks
+WHERE group_type = 'overall'
+  AND as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
 );
 
--- 9. Experience bands
-SELECT CASE
-    WHEN experience_min IS NULL AND experience_max IS NULL THEN 'Not specified'
-    WHEN COALESCE(experience_max, experience_min) <= 1 THEN '0–1 years'
-    WHEN COALESCE(experience_min, 0) < 3 AND COALESCE(experience_max, 3) <= 3 THEN '1–3 years'
-    WHEN COALESCE(experience_min, 0) < 5 AND COALESCE(experience_max, 5) <= 5 THEN '3–5 years'
-    ELSE '5+ years / mixed'
-END AS experience_band,
-COUNT(*) AS postings
-FROM jobs
-GROUP BY 1 ORDER BY postings DESC;
 
--- 10. Monthly posting trend
-SELECT DATE_TRUNC('month', posting_date)::date AS posting_month,
-       COUNT(*) AS postings
-FROM jobs
-WHERE posting_date IS NOT NULL
-GROUP BY 1 ORDER BY 1;
-
--- 11. Salary by experience band (same currency and period required)
+-- 8. Salary spread by experience
 SELECT
-    CASE
-        WHEN experience_min < 1 THEN 'Under 1 year'
-        WHEN experience_min < 3 THEN '1–2 years'
-        WHEN experience_min < 5 THEN '3–4 years'
-        ELSE '5+ years'
-    END AS experience_band,
-    salary_currency, salary_period,
-    COUNT(*) AS records,
-    ROUND(AVG((salary_min + salary_max) / 2.0), 2) AS avg_midpoint
-FROM jobs
-WHERE salary_min IS NOT NULL AND salary_max IS NOT NULL
-GROUP BY 1, 2, 3
-ORDER BY records DESC;
-
--- 12. City ranking within each state
-WITH city_counts AS (
-    SELECT l.state, l.city, COUNT(*) AS postings
-    FROM jobs j JOIN locations l USING (location_id)
-    GROUP BY l.state, l.city
+    group_name AS experience_level,
+    lower_quartile_lpa,
+    median_lpa,
+    upper_quartile_lpa,
+    ROUND(upper_quartile_lpa - lower_quartile_lpa, 2)
+        AS salary_spread_lpa
+FROM salary_benchmarks
+WHERE group_type = 'experience'
+  AND as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
 )
-SELECT state, city, postings,
-       DENSE_RANK() OVER (PARTITION BY state ORDER BY postings DESC) AS city_rank
-FROM city_counts
-ORDER BY state, city_rank;
+ORDER BY median_lpa;
 
--- 13. Remote share by city
-SELECT l.city,
-       COUNT(*) AS total_postings,
-       COUNT(*) FILTER (WHERE j.work_mode = 'Remote') AS remote_postings,
-       ROUND(100.0 * COUNT(*) FILTER (WHERE j.work_mode = 'Remote')
-             / NULLIF(COUNT(*), 0), 2) AS remote_pct
-FROM jobs j JOIN locations l USING (location_id)
-GROUP BY l.city
-HAVING COUNT(*) >= 5
-ORDER BY remote_pct DESC;
 
--- 14. Top skills by work mode
-SELECT COALESCE(j.work_mode, 'Unknown') AS work_mode,
-       s.skill_name,
-       COUNT(DISTINCT j.job_id) AS postings
-FROM jobs j
-JOIN job_skills js USING (job_id)
-JOIN skills s USING (skill_id)
-GROUP BY 1, 2
-ORDER BY 1, postings DESC;
+-- 9. Rank skills by demand
+SELECT
+    skill,
+    active_jobs,
+    share_of_tech_jobs_pct,
+    DENSE_RANK() OVER (
+        ORDER BY active_jobs DESC
+    ) AS demand_rank
+FROM skill_demand
+WHERE as_of = (
+    SELECT MAX(s.as_of)
+    FROM skill_demand s
+    WHERE EXISTS (
+        SELECT 1 FROM salary_benchmarks b
+        WHERE b.as_of = s.as_of
+    )
+)
+ORDER BY demand_rank;
 
--- 15. Salary by work mode, separated by currency and period
-SELECT work_mode, salary_currency, salary_period,
-       COUNT(*) AS records,
-       ROUND(AVG((salary_min + salary_max) / 2.0), 2) AS avg_midpoint
-FROM jobs
-WHERE salary_min IS NOT NULL AND salary_max IS NOT NULL
-GROUP BY work_mode, salary_currency, salary_period
-ORDER BY records DESC;
+
+-- 10. Salary benchmarks with fewer than 50 observations
+SELECT
+    group_type,
+    group_name,
+    stated_salaries,
+    median_lpa,
+    CASE
+        WHEN stated_salaries < 10 THEN 'Very small sample'
+        WHEN stated_salaries < 30 THEN 'Small sample'
+        ELSE 'Limited sample'
+    END AS sample_warning
+FROM salary_benchmarks
+WHERE as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
+)
+  AND stated_salaries < 50
+ORDER BY stated_salaries;
+
+
+-- 11. Compare skill demand with salary benchmarks
+SELECT
+    s.skill,
+    s.active_jobs,
+    s.share_of_tech_jobs_pct,
+    b.stated_salaries,
+    b.lower_quartile_lpa,
+    b.median_lpa,
+    b.upper_quartile_lpa
+FROM skill_demand s
+INNER JOIN salary_benchmarks b
+    ON LOWER(TRIM(s.skill)) = LOWER(TRIM(b.group_name))
+WHERE b.group_type = 'skill'
+  AND s.as_of = (
+    SELECT MAX(s.as_of)
+    FROM skill_demand s
+    WHERE EXISTS (
+        SELECT 1 FROM salary_benchmarks b
+        WHERE b.as_of = s.as_of
+    )
+)
+  AND b.as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
+)
+ORDER BY s.active_jobs DESC;
+
+
+-- 12. Salary change between experience levels
+WITH experience AS (
+    SELECT
+        group_name,
+        median_lpa,
+        CASE group_name
+            WHEN '0–1 years' THEN 1
+            WHEN '2–4 years' THEN 2
+            WHEN '5–8 years' THEN 3
+            WHEN '9+ years' THEN 4
+        END AS experience_order
+    FROM salary_benchmarks
+    WHERE group_type = 'experience'
+      AND as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
+)
+),
+comparison AS (
+    SELECT
+        group_name,
+        median_lpa,
+        experience_order,
+        LAG(median_lpa) OVER (
+            ORDER BY experience_order
+        ) AS previous_median
+    FROM experience
+)
+SELECT
+    group_name AS experience_level,
+    median_lpa,
+    previous_median,
+    ROUND(median_lpa - previous_median, 2) AS median_difference_lpa,
+    ROUND(
+        100.0 * (median_lpa - previous_median)
+        / NULLIF(previous_median, 0),
+        2
+    ) AS median_difference_pct
+FROM comparison
+ORDER BY experience_order;

@@ -1,16 +1,16 @@
-group_type,group_name,stated_salaries,lower_quartile_lpa,median_lpa,upper_quartile_lpa
-skill,Python,214,8.6,16.8,31.0
-skill,AWS,152,13.5,19.0,31.5
-skill,CI/CD,152,11.5,19.0,33.5
-skill,SQL,142,8.0,16.3,22.5
-skill,Microsoft Azure,114,12.6,19.0,31.5
-skill,REST APIs,113,6.5,15.0,25.0
-skill,Docker,107,11.0,17.5,32.0
-skill,React,88,8.0,16.8,22.0
-skill,JavaScript,82,6.3,15.0,23.9
-skill,DevOps,79,11.8,17.0,31.3
-skill,TypeScript,78,10.0,16.5,23.3
-skill,Java,77,11.0,17.0,32.0
-skill,Google Cloud (GCP),77,15.0,21.5,32.0
-skill,PostgreSQL,76,10.4,19.0,31.0
-skill,LLMs (Large Language Models),72,13.8,21.8,35.0
+group_type,group_name,stated_salaries,lower_quartile_lpa,median_lpa,upper_quartile_lpa,as_of,window_days
+skill,AWS,152,13.5,19.0,31.5,2026-10-18,90
+skill,CI/CD,152,11.5,19.0,33.5,2026-10-18,90
+skill,DevOps,79,11.8,17.0,31.3,2026-10-18,90
+skill,Docker,107,11.0,17.5,32.0,2026-10-18,90
+skill,Google Cloud (GCP),77,15.0,21.5,32.0,2026-10-18,90
+skill,Java,77,11.0,17.0,32.0,2026-10-18,90
+skill,JavaScript,82,6.3,15.0,23.9,2026-10-18,90
+skill,LLMs (Large Language Models),72,13.8,21.8,35.0,2026-10-18,90
+skill,Microsoft Azure,114,12.6,19.0,31.5,2026-10-18,90
+skill,PostgreSQL,76,10.4,19.0,31.0,2026-10-18,90
+skill,Python,214,8.6,16.8,31.0,2026-10-18,90
+skill,React,88,8.0,16.8,22.0,2026-10-18,90
+skill,REST APIs,113,6.5,15.0,25.0,2026-10-18,90
+skill,SQL,142,8.0,16.3,22.5,2026-10-18,90
+skill,TypeScript,78,10.0,16.5,23.3,2026-10-18,90

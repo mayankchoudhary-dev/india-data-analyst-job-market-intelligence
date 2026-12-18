@@ -1,35 +1,97 @@
--- Record counts
-SELECT 'jobs' AS table_name, COUNT(*) AS row_count FROM jobs
-UNION ALL SELECT 'companies', COUNT(*) FROM companies
-UNION ALL SELECT 'locations', COUNT(*) FROM locations
-UNION ALL SELECT 'skills', COUNT(*) FROM skills
-UNION ALL SELECT 'job_skills', COUNT(*) FROM job_skills;
+-- =====================================================
+-- DATA QUALITY CHECKS
+-- Project: India Technology Job Market Intelligence
+-- Source: Jobspiq aggregate datasets
+-- =====================================================
 
--- Duplicate source identifiers (review; source may legitimately reuse IDs)
-SELECT source, source_job_id, COUNT(*) AS occurrences
-FROM jobs
-WHERE source_job_id IS NOT NULL
-GROUP BY source, source_job_id
+-- 1. Record counts
+SELECT 'skill_demand' AS table_name, COUNT(*) AS row_count
+FROM skill_demand
+UNION ALL
+SELECT 'salary_benchmarks', COUNT(*)
+FROM salary_benchmarks;
+
+
+-- 2. Duplicate skill records
+-- Expected: zero rows
+SELECT skill, as_of, COUNT(*) AS occurrences
+FROM skill_demand
+GROUP BY skill, as_of
 HAVING COUNT(*) > 1;
 
--- Missingness in key fields
-SELECT
-    COUNT(*) AS total_jobs,
-    COUNT(*) FILTER (WHERE company_id IS NULL) AS missing_company,
-    COUNT(*) FILTER (WHERE location_id IS NULL) AS missing_location,
-    COUNT(*) FILTER (WHERE posting_date IS NULL) AS missing_posting_date,
-    COUNT(*) FILTER (WHERE salary_min IS NULL AND salary_max IS NULL) AS salary_not_disclosed
-FROM jobs;
 
--- Invalid salary ranges
+-- 3. Duplicate salary benchmark records
+-- Expected: zero rows
+SELECT group_type, group_name, as_of, COUNT(*) AS occurrences
+FROM salary_benchmarks
+GROUP BY group_type, group_name, as_of
+HAVING COUNT(*) > 1;
+
+
+-- 4. Invalid skill demand values
+-- Expected: zero rows
 SELECT *
-FROM jobs
-WHERE salary_min < 0 OR salary_max < 0
-   OR (salary_min IS NOT NULL AND salary_max IS NOT NULL AND salary_min > salary_max);
+FROM skill_demand
+WHERE rank <= 0
+   OR active_jobs < 0
+   OR share_of_tech_jobs_pct < 0
+   OR share_of_tech_jobs_pct > 100
+   OR window_days <= 0
+   OR TRIM(skill) = ''
+   OR TRIM(page_url) = '';
 
--- Orphaned skill relations (should return zero)
-SELECT COUNT(*) AS invalid_skill_links
-FROM job_skills js
-LEFT JOIN jobs j ON j.job_id = js.job_id
-LEFT JOIN skills s ON s.skill_id = js.skill_id
-WHERE j.job_id IS NULL OR s.skill_id IS NULL;
+
+-- 5. Invalid salary benchmark values
+-- Expected: zero rows
+SELECT *
+FROM salary_benchmarks
+WHERE stated_salaries <= 0
+   OR lower_quartile_lpa < 0
+   OR median_lpa < 0
+   OR upper_quartile_lpa < 0
+   OR lower_quartile_lpa > median_lpa
+   OR median_lpa > upper_quartile_lpa
+   OR window_days <= 0
+   OR TRIM(group_type) = ''
+   OR TRIM(group_name) = '';
+
+
+-- 6. Skill demand snapshot consistency
+SELECT
+    COUNT(DISTINCT as_of) AS snapshot_dates,
+    COUNT(DISTINCT window_days) AS observation_windows,
+    COUNT(DISTINCT attribution) AS attribution_values
+FROM skill_demand;
+
+
+-- 7. Salary benchmark snapshot consistency
+SELECT
+    COUNT(DISTINCT as_of) AS snapshot_dates,
+    COUNT(DISTINCT window_days) AS observation_windows,
+    COUNT(DISTINCT attribution) AS attribution_values
+FROM salary_benchmarks;
+
+
+-- 8. Salary benchmarks with small sample sizes
+-- Review observations below 50.
+SELECT
+    group_type,
+    group_name,
+    stated_salaries,
+    CASE
+        WHEN stated_salaries < 10 THEN 'Very small sample'
+        WHEN stated_salaries < 30 THEN 'Small sample'
+        WHEN stated_salaries < 50 THEN 'Limited sample'
+        ELSE '50 or more observations'
+    END AS sample_quality
+FROM salary_benchmarks
+WHERE stated_salaries < 50
+ORDER BY stated_salaries;
+
+
+-- 9. Check source attribution
+SELECT DISTINCT attribution
+FROM skill_demand
+UNION
+SELECT DISTINCT attribution
+FROM salary_benchmarks;

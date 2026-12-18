@@ -18,6 +18,14 @@ SELECT
         ORDER BY active_jobs DESC
     ) AS demand_rank
 FROM skill_demand
+WHERE as_of = (
+    SELECT MAX(s.as_of)
+    FROM skill_demand s
+    WHERE EXISTS (
+        SELECT 1 FROM salary_benchmarks b
+        WHERE b.as_of = s.as_of
+    )
+)
 ORDER BY demand_rank;
 
 
@@ -37,6 +45,14 @@ SELECT
     ) AS salary_spread_lpa
 FROM salary_benchmarks
 WHERE group_type = 'experience'
+  AND as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
+)
 ORDER BY
     CASE group_name
         WHEN '0–1 years' THEN 1
@@ -48,7 +64,7 @@ ORDER BY
 
 
 -- ============================================================
--- 3. MEDIAN SALARY CHANGE BETWEEN EXPERIENCE LEVELS
+-- 3. MEDIAN SALARY DIFFERENCE BETWEEN EXPERIENCE LEVELS
 -- Business question: How does median salary change across levels?
 
 WITH experience AS (
@@ -63,11 +79,20 @@ WITH experience AS (
         END AS experience_order
     FROM salary_benchmarks
     WHERE group_type = 'experience'
+      AND as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
+)
 ),
 comparison AS (
     SELECT
         group_name,
         median_lpa,
+        experience_order,
         LAG(median_lpa) OVER (
             ORDER BY experience_order
         ) AS previous_median
@@ -78,14 +103,14 @@ SELECT
     median_lpa,
     previous_median,
     ROUND(median_lpa - previous_median, 2)
-        AS salary_change_lpa,
+        AS median_difference_lpa,
     ROUND(
         100.0 * (median_lpa - previous_median)
         / NULLIF(previous_median, 0),
         2
-    ) AS salary_change_pct
+    ) AS median_difference_pct
 FROM comparison
-ORDER BY median_lpa;
+ORDER BY experience_order;
 
 
 -- ============================================================
@@ -103,6 +128,14 @@ SELECT
     ) AS salary_rank
 FROM salary_benchmarks
 WHERE group_type = 'role_family'
+  AND as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
+)
 ORDER BY salary_rank;
 
 
@@ -120,10 +153,19 @@ SELECT
     CASE
         WHEN stated_salaries < 10 THEN 'Very small sample'
         WHEN stated_salaries < 30 THEN 'Small sample'
+        WHEN stated_salaries < 50 THEN 'Limited sample'
         ELSE 'Larger sample'
     END AS sample_size_category
 FROM salary_benchmarks
-WHERE stated_salaries < 30
+WHERE stated_salaries < 50
+  AND as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
+)
 ORDER BY stated_salaries ASC;
 
 
@@ -143,6 +185,22 @@ FROM skill_demand s
 INNER JOIN salary_benchmarks b
     ON LOWER(TRIM(s.skill)) = LOWER(TRIM(b.group_name))
 WHERE b.group_type = 'skill'
+  AND s.as_of = (
+    SELECT MAX(s.as_of)
+    FROM skill_demand s
+    WHERE EXISTS (
+        SELECT 1 FROM salary_benchmarks b
+        WHERE b.as_of = s.as_of
+    )
+)
+  AND b.as_of = (
+    SELECT MAX(b.as_of)
+    FROM salary_benchmarks b
+    WHERE EXISTS (
+        SELECT 1 FROM skill_demand s
+        WHERE s.as_of = b.as_of
+    )
+)
 ORDER BY s.active_jobs DESC;
 
 
