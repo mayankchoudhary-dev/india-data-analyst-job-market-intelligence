@@ -9,6 +9,14 @@ An end-to-end data analytics project using Jobspiq public aggregate datasets. Th
 
 ---
 
+## 🚀 Live Dashboard
+
+**[Open Interactive Dashboard](https://india-da-job-market-intelligence.streamlit.app)**
+
+Explore skills demand, salary benchmarks, and career insights through the interactive dashboard.
+
+---
+
 ## 1. Project Overview
 
 The objective is to analyze India's technology job market, identify demanded technical skills, and examine employer-stated salary benchmarks across experience levels, role families, and technical skills.
